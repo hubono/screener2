@@ -1,0 +1,41 @@
+name: Run screener
+
+on:
+  schedule:
+    - cron: "30 21 * * 1-5"   # weekdays, 21:30 UTC (after US market close)
+  workflow_dispatch:           # lets you run it manually from the Actions tab
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python screener6.py --no-open --refresh
+      - name: Prepare site
+        run: |
+          mkdir site
+          cp screener_results.html site/index.html
+          cp screener_results.csv site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
